@@ -9,14 +9,18 @@
 <div class="bench">
  <div class="controls">
   <header class="bar"><a class="brand" href="index.html"><i aria-hidden="true"></i>PartsPal</a>
-   <nav aria-label="Page"><a href="#mistakes">Mistakes</a><a href="#budgets">Budgets</a><a href="#help">Help</a><button class="theme" id="theme" type="button">Dark mode</button></nav></header>
+   <nav aria-label="Page"><a href="#prices">Prices</a><a href="#mistakes">Mistakes</a><a href="#budgets">Budgets</a><a href="#help">Help</a><button class="theme" id="theme" type="button">Dark mode</button></nav></header>
   <form id="ask" novalidate>
    <h1>See the PC your money buys in Bahrain</h1>
-   <div class="money"><label for="budget">BHD</label><input id="budget" type="number" inputmode="numeric" min="1" step="1" value="800" required aria-describedby="hint"></div>
-   <input id="slide" type="range" min="280" max="1300" step="10" value="800" aria-label="Budget slider, in BHD">
+   <div class="money"><label for="budget">BHD</label><input id="budget" type="number" inputmode="numeric" min="1" step="1" value="500" required aria-describedby="hint"></div>
+   <input id="slide" type="range" min="150" max="1500" step="10" value="500" aria-label="Budget slider, in BHD">
    <p id="hint" class="hint">Drag it and watch the PC change. This is for the PC only, without a screen.</p>
    <fieldset><legend>What is it for?</legend><div class="uses" id="uses"></div></fieldset>
+   <details class="more" id="more"><summary>Shops and extras</summary>
+    <p id="shl">Buy from</p><div class="uses" id="shops" role="group" aria-labelledby="shl"></div>
+    <p>Must have</p><div class="uses"><label><input type="checkbox" id="wifi"><span>WiFi built in</span></label><label><input type="checkbox" id="tb"><span>1 TB storage or more</span></label></div></details>
    <button class="btn big" type="submit">See the parts</button>
+   <p class="live" id="live"></p>
   </form>
  </div>
  <section class="foam" aria-label="Your PC, drawn to scale"><div class="stage" id="stage"></div></section>
@@ -25,7 +29,7 @@
 
 <section class="mistakes" id="mistakes"><div class="wrap">
  <h2>Four ways to waste your money, all from parts in stock</h2>
- <p class="lead">We found these in one Bahrain shop's listings on 12 December 2026. Put one in your PC and see what PartsPal says.</p>
+ <p class="lead">Worked out from the parts on sale in our three shops. Put one in your PC and see what PartsPal says.</p>
  <div id="mlist" class="mlist"></div>
 </div></section>
 
@@ -34,6 +38,16 @@
  <p class="lead">Pick a row to load that PC. Every one passes all its checks.</p>
  <div id="blist" class="blist"></div>
 </div></section>
+
+<section class="prices" id="prices"><div class="wrap">
+ <h2>Compare prices across the shops</h2>
+ <p class="lead">Every part we track, with the price in each shop. The cheapest one is marked.</p>
+ <div class="uses" id="ptabs" role="group" aria-label="Type of part"></div>
+ <div class="pbar"><input class="field" id="pq" type="search" placeholder="Search, for example RTX 5060" aria-label="Search all parts"><label>Sort <select class="field" id="psort"><option value="price">Lowest price</option><option value="gap">Biggest difference between shops</option></select></label></div>
+ <div class="scroll"><table id="ptable"></table></div><p id="pmore"></p>
+</div></section>
+
+<section class="kept" id="kept" hidden><div class="wrap"><h2>Your saved builds</h2><p class="lead">Saved on this device only.</p><div class="scroll"><table id="ktable"></table></div></div></section>
 
 <section class="help" id="help"><div class="wrap">
  <h2>When you want a person</h2>
@@ -51,7 +65,10 @@
  </div>
 </div></section>
 
-<footer><div class="wrap"><a class="brand" href="index.html"><i aria-hidden="true"></i>PartsPal</a><p>A student project from Bahrain Polytechnic. We are not connected to any shop named here.</p></div></footer>
+<footer><div class="wrap"><a class="brand" href="index.html"><i aria-hidden="true"></i>PartsPal</a><p>Independent. We are not connected to any shop named here, and none of them pays us.</p></div></footer>
 <dialog id="dlg" aria-labelledby="dlgT"></dialog>
-<script src="config.js"></script><script src="data.js"></script><script src="engine.js"></script><script src="draw.js"></script><script src="app.js"></script><script src="usertest.js"></script>
+<script src="config.js"></script><script src="data.js"></script>
+<script>/* ?saved and ?test use the price list saved on 12 December, so a demo or a test never changes under you. A copy opened from a folder asks the website for newer prices. */
+if (/[?&](saved|test)\b/.test(location.search)) document.write('<script src="saved.js"><\/script>'); else if (location.protocol === 'file:' && navigator.onLine) { window.PP_OWN = PP_DATA; document.write('<script src="https://j9zb.github.io/partspal/data.js"><\/script>'); }</script>
+<script>/* Keep our own list if the website could not give a newer, complete one. */ if (window.PP_OWN && !(PP_DATA.shops && PP_DATA.updated >= PP_OWN.updated)) PP_DATA = PP_OWN;</script><script src="engine.js"></script><script src="draw.js"></script><script src="app.js"></script><script src="prices.js"></script><script src="usertest.js"></script>
 </body></html>
