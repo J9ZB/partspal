@@ -110,7 +110,7 @@
     h += '<div class="plh"><h3>The parts</h3><label class="sw"><input type="checkbox" id="specs"' + (specs ? ' checked' : '') + '><span>Show specs</span></label></div>' + split(b, t) + '<div class="cols"><section aria-label="Parts">' + E.SLOTS.map(function (s) {
       var p = b[s];
       return '<div class="part' + (badSlots[s] ? ' bad' : '') + '"><div class="ico">' + PP_DRAW.icon(s) + '</div><div><div class="slot">' + E.NAMES[s] + '</div><b>' +
-        (p ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(E.link(p.offers[0])) + '">' + esc(p.n) + '</a>' : 'None') + '</b><p>' + esc(badSlots[s] ? E.why(b, s, S.use) : P.part(b, s, S.use)) + '</p>' + (p && !badSlots[s] ? '<p class="spec">' + esc(E.why(b, s, S.use)) + '</p>' : '') + (p ? offers(p) : '') + '</div><div><div class="price">' + (p ? money(p.bhd) : '') +
+        (p ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(E.link(p.offers[0])) + '">' + esc(p.n) + '</a>' : 'None') + '</b><p>' + esc(badSlots[s] ? E.why(b, s, S.use) : P.part(b, s, S.use)) + '</p>' + (p && !badSlots[s] ? '<p class="spec">' + esc(P.spec(b, s)) + '</p>' : '') + (p ? offers(p) : '') + '</div><div><div class="price">' + (p ? money(p.bhd) : '') +
         '</div><div class="act"><button class="link" data-slot="' + s + '" aria-label="Change ' + E.NAMES[s].toLowerCase() + '">Change</button></div></div></div>';
     }).join('') + '</section>' + buy(b) + '<section class="side"><h3>' +
       (bad.length ? (all.length - bad.length) + ' of ' + all.length + ' checks passed' : 'All ' + all.length + ' checks passed') + '</h3><ul class="checks">' +

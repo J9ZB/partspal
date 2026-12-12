@@ -47,6 +47,19 @@
       case 'case': return 'Holds everything. ' + (b.gpu ? 'Your graphics card fits inside.' : 'There is space to add a graphics card later.');
     }
   }
+  function spec(b, s) {
+    var p = b[s];
+    switch (s) {
+      case 'cpu': return p.sock + ' socket, peaks at ' + p.w + ' W, ' + (p.igpu ? 'graphics built in' : 'no built-in graphics');
+      case 'board': return p.sock + ' socket, ' + p.chip + ' chipset, ' + p.ram + ', ' + p.form + (p.wifi ? ', WiFi' : ', no WiFi');
+      case 'ram': return p.gb + ' GB ' + p.type + (p.mhz ? ' at ' + p.mhz + ' MT/s' : '') + ', ' + (p.sticks === 2 ? 'two sticks' : 'one stick');
+      case 'gpu': return p.len + ' mm long, ' + p.w + ' W, needs a ' + p.psu + ' W power supply';
+      case 'ssd': return p.gb + ' GB, ' + (p.sata ? 'SATA' : 'NVMe');
+      case 'cooler': return (p.rad ? p.rad + ' mm radiator' : p.h + ' mm tall') + ', trusted up to ' + p.max + ' W';
+      case 'psu': return p.w + ' W, ' + (p.grade === 'None' ? 'no efficiency rating listed' : '80 Plus ' + p.grade) + '. This PC needs ' + E.needW(b) + ' W';
+      case 'case': return 'Cards up to ' + p.gpuMax + ' mm, coolers up to ' + p.coolMax + ' mm, ' + p.forms.join(' and ') + ' boards';
+    }
+  }
   /* A short note for each choice in the change list. */
   function option(s, p) {
     return s === 'gpu' ? games(p) : s === 'ssd' ? 'Room for ' + room(p.gb) : s === 'ram' ? (p.gb < 16 ? 'The minimum' : p.gb < 32 ? 'Enough for most people' : 'Plenty')
@@ -54,5 +67,5 @@
   }
   /* What would actually go wrong, after the measurements. */
   var MEANS = { socket: 'In practice, the PC won\'t start.', form: 'In practice, it won\'t go in the case.', cooling: 'In practice, the PC can overheat or slow down.', power: 'In practice, the PC can switch off while you play.', coolh: 'In practice, it won\'t go in the case.' };
-  window.PP_PLAIN = { does: does, line: line, part: part, option: option, means: function (id) { return MEANS[id] || ''; } };
+  window.PP_PLAIN = { does: does, line: line, part: part, spec: spec, option: option, means: function (id) { return MEANS[id] || ''; } };
 })();
