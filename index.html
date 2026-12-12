@@ -44,7 +44,7 @@
 
 <section class="prices" id="prices"><div class="wrap">
  <h2>Compare prices across the shops</h2>
- <p class="lead">The cheapest shop is marked.</p>
+ <p class="lead">The cheapest shop is marked. GCC Gamers ships from Dubai, so its prices here include 10% import VAT.</p>
  <div class="uses" id="ptabs" role="group" aria-label="Type of part"></div>
  <div class="pbar"><input class="field" id="pq" type="search" placeholder="Search, for example RTX 5060" aria-label="Search all parts"><label>Sort <select class="field" id="psort"><option value="price">Lowest price</option><option value="gap">Biggest difference between shops</option></select></label></div>
  <div class="scroll"><table id="ptable"></table></div><p id="pmore"></p>
@@ -73,5 +73,5 @@
 <script src="config.js"></script><script src="data.js"></script>
 <script>/* ?saved and ?test use the price list saved on 12 December, so a demo or a test never changes under you. A copy opened from a folder asks the website for newer prices. */
 if (/[?&](saved|test)\b/.test(location.search)) document.write('<script src="saved.js"><\/script>'); else if (location.protocol === 'file:' && navigator.onLine) { window.PP_OWN = PP_DATA; document.write('<script src="https://j9zb.github.io/partspal/data.js"><\/script>'); }</script>
-<script>/* Keep our own list if the website could not give a newer, complete one. */ if (window.PP_OWN && !(PP_DATA.shops && PP_DATA.updated >= PP_OWN.updated)) PP_DATA = PP_OWN;</script><script src="engine.js"></script><script src="draw.js"></script><script src="plain.js"></script><script src="app.js"></script><script src="prices.js"></script><script src="usertest.js"></script>
+<script>/* Keep our own list if the website could not give a newer, complete one. */ if (window.PP_OWN && !(PP_DATA.shops && PP_DATA.updated >= PP_OWN.updated)) PP_DATA = PP_OWN;</script><script src="engine.js"></script><script src="draw.js"></script><script src="plain.js"></script><script src="live.js"></script><script src="app.js"></script><script src="prices.js"></script><script src="usertest.js"></script>
 </body></html>

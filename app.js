@@ -26,8 +26,8 @@
   var names = SHOPS.map(function (k) { return D.shops[k].name; }), list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
   $('#live').innerHTML = SAVED ? '<i class="off"></i>Saved prices from ' + day(D.updated) + '. <a href="index.html">See today\'s prices</a>'
     : '<i' + (Date.now() - new Date(D.updated) > 36 * 36e5 ? ' class="off"' : '') + '></i>' + NPARTS + ' parts from ' + list + '. Prices read ' + ago(D.updated) + '.';
-  $('#src').innerHTML = 'We read the prices and stock on the shops\' own websites, normally four times a day. ' + SHOPS.map(function (k) { return D.shops[k].name + ' was last read ' + ago(D.shops[k].at) + '.'; }).join(' ') +
-    ' For every PC we show you, Gamers Point prices are checked again in your browser at that moment. Prices can still change, so confirm with the shop before you pay.';
+  $('#src').innerHTML = 'We read the prices and stock on the shops\' own websites every few hours. ' + SHOPS.map(function (k) { return D.shops[k].name + ' was last read ' + ago(D.shops[k].at) + '.'; }).join(' ') +
+    ' When a PC comes up, we check its Computia and Gamers Point prices again at that moment. The other shops don\'t allow that, so confirm their prices before you pay.';
 
   $('#shops').innerHTML = SHOPS.map(function (k) { return '<label><input type="checkbox" name="shop" value="' + k + '" checked><span>' + D.shops[k].name + '</span></label>'; }).join('');
   function readOptions() {
@@ -179,11 +179,11 @@
   /* The shopping list, grouped by shop. */
   function buy(b) {
     var by = {}; E.SLOTS.forEach(function (s) { if (b[s]) { var o = b[s].offers[0]; (by[o.s] = by[o.s] || []).push(s); } });
-    var keys = Object.keys(by), most = E.SLOTS.reduce(function (n, s) { var o = b[s] && b[s].offers; return n + (o && o.length > 1 ? o[o.length - 1].p - o[0].p : 0); }, 0);
+    var keys = Object.keys(by), most = E.SLOTS.reduce(function (n, s) { var o = b[s] && b[s].offers; return n + (o ? Math.max.apply(null, o.map(function (x) { return x.p; })) - o[0].p : 0); }, 0);
     return '<section class="buy"><h4>1. Buy the parts</h4><div class="shops3">' + keys.map(function (k) {
-      return '<div><b>' + D.shops[k].name + '</b><span>' + money(by[k].reduce(function (n, s) { return n + b[s].bhd; }, 0)) + '</span><p>' + by[k].map(function (s) { return E.NAMES[s]; }).join(', ') + '</p><button class="link" data-list="' + k + '">Copy this list</button></div>';
+      return '<div><b>' + D.shops[k].name + '</b><span>' + money(by[k].reduce(function (n, s) { return n + b[s].bhd; }, 0)) + '</span><p>' + by[k].map(function (s) { return E.NAMES[s]; }).join(', ') + '</p>' + (D.shops[k].note ? '<p class="dn">' + D.shops[k].note + '</p>' : '') + '<button class="link" data-list="' + k + '">Copy this list</button></div>';
     }).join('') + '</div>' + (most >= 1 ? '<p>Picking the lowest price for each part saves you up to ' + money(most) + ' on this list.</p>' : '') +
-      '<div class="row"><button class="btn ghost" id="recheck">Check prices now</button><span id="rmsg" role="status">' + (S.liveMsg && S.live ? S.liveMsg : 'Delivery is not included. Ask each shop.') + '</span></div>' +
+      '<div class="row"><button class="btn ghost" id="recheck">Check prices now</button><span id="rmsg" role="status">' + (S.liveMsg && S.live ? S.liveMsg : 'Delivery is not in these prices.') + '</span></div>' +
       '<h4>2. Have it put together</h4><p>You can do it yourself, or ask a shop. On 12 December 2026, Computia listed assembly at BHD 12 and Cazasouq at BHD 15. Ask first if they will take parts from another shop.</p>' +
       '<h4>3. Get what is not in the price</h4><ul><li>A screen, keyboard and mouse, if you don\'t have them</li><li>Windows. Ask the shop if installation includes a licence</li><li>' + (b.board.wifi ? 'Nothing for the internet, because WiFi is built in' : 'A network cable or a USB WiFi adapter, because this PC has no WiFi') + '</li></ul></section>';
   }
@@ -230,8 +230,8 @@
   function pick(shops) { document.querySelectorAll('[name=shop]').forEach(function (x) { x.checked = shops.indexOf(x.value) > -1; }); readOptions(); solve(); toast(shops.length === 1 ? 'Now using ' + D.shops[shops[0]].name + ' only' : 'Comparing all shops again'); }
   function undo() { var was = S.build; S.build = S.prev; S.own = S.was; S.prev = S.changed = null; log('undo'); render(was); save(); }
   function size(gb) { return gb >= 1000 ? gb / 1000 + ' TB' : gb + ' GB'; }
-  /* Gamers Point lets a visitor's browser read a product, so its prices are confirmed on the spot, by themselves.
-     The other two do not, so for them we say when we last read the page. If something is sold out, the search runs again. */
+  /* Computia and Gamers Point let a visitor's browser read a product, so their prices are confirmed on the spot, by themselves.
+     The others do not, so for them we say when we last read the page. If something is sold out, the search runs again. */
   var seen = {}, waiting, MIN10 = 6e5;
   function later() { clearTimeout(waiting); if (!SAVED) waiting = setTimeout(function () { recheck(true); }, 900); }
   function recheck(auto) {
@@ -239,19 +239,26 @@
     E.SLOTS.forEach(function (s) { if (b[s]) b[s].offers.forEach(function (o) { if (o.h) jobs.push({ s: s, o: o }); }); });
     if (btn) btn.disabled = true; if ($('#rmsg')) $('#rmsg').textContent = 'Checking…';
     var changed = 0, failed = 0;
-    Promise.all(jobs.map(function (j) {
-      var old = seen[j.o.v]; if (auto && old && Date.now() - old.t < MIN10) return 0;
+    function fresh(j) { var old = seen[j.o.v]; return auto && old && Date.now() - old.t < MIN10; }
+    function apply(j, price, stock) {
+      if (Math.abs(price - j.o.p) > .011) { changed++; j.o.p = price; }
+      if (!stock) { changed++; j.o.gone = true; }
+      seen[j.o.v] = { t: Date.now() };
+    }
+    var co = jobs.filter(function (j) { return j.o.s === 'co' && !fresh(j); });
+    Promise.all(jobs.filter(function (j) { return j.o.s !== 'co' && !fresh(j); }).map(function (j) {
       return fetch(E.link(j.o) + '.js').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (x) {
-        var v = x.variants.filter(function (q) { return q.id === j.o.v; })[0]; if (!v) throw 0;
-        var pr = v.price / 100; if (Math.abs(pr - j.o.p) > .011) { changed++; j.o.p = pr; }
-        if (!v.available) { changed++; j.o.gone = true; }
-        seen[j.o.v] = { t: Date.now() };
+        var v = x.variants.filter(function (q) { return q.id === j.o.v; })[0]; if (!v) throw 0; apply(j, v.price / 100, v.available);
       }).catch(function () { failed++; });
-    })).then(function () {
+    }).concat(co.length ? PP_LIVE(co.map(function (j) { return j.o.v; })).then(function (m) {
+      // Computia leaves a product out of its answer when it is no longer for sale.
+      if (!Object.keys(m).length) throw 0;
+      co.forEach(function (j) { var x = m[j.o.v]; apply(j, x ? x.p : j.o.p, !!x && x.ok); });
+    }).catch(function () { failed += co.length; }) : [])).then(function () {
       if (S.build !== b) return;
       S.live = {}; jobs.forEach(function (j) { if (seen[j.o.v]) S.live[j.o.v] = { ok: !j.o.gone }; });
-      var good = Object.keys(S.live).length, live = S.live, others = SHOPS.filter(function (k) { return k !== 'gp'; });
-      S.liveMsg = (good ? 'Gamers Point: ' + good + (good === 1 ? ' price' : ' prices') + ' checked just now' + (changed ? ', ' + changed + ' changed. ' : '. ') : '') + (failed ? failed + ' could not be checked right now. ' : '') +
+      var good = Object.keys(S.live).length, live = S.live, others = SHOPS.filter(function (k) { return k !== 'gp' && k !== 'co' && E.SLOTS.some(function (x) { return b[x] && b[x].offers[0].s === k; }); });
+      S.liveMsg = (good ? good + (good === 1 ? ' price' : ' prices') + ' checked with Computia and Gamers Point just now' + (changed ? ', ' + changed + ' changed. ' : '. ') : '') + (failed ? failed + ' could not be checked right now. ' : '') +
         (others.length ? others.map(function (k) { return D.shops[k].name + ' was read ' + ago(D.shops[k].at); }).join(', ') + '.' : '');
       if (changed) {
         readOptions();

@@ -7,14 +7,15 @@
     return s === 'cpu' ? p.sock + (p.igpu ? ', graphics built in' : ', needs a graphics card') : s === 'board' ? p.sock + ', ' + p.ram + ', ' + p.form + (p.wifi ? ', WiFi' : '') : s === 'ram' ? (p.mhz ? p.mhz + ' MT/s, ' : '') + (p.sticks > 1 ? p.sticks + ' sticks' : '1 stick') :
       s === 'gpu' ? p.len + ' mm long, needs a ' + p.psu + ' W supply' : s === 'ssd' ? (p.sata ? 'SATA' : 'NVMe') + ', BHD ' + (p.bhd / p.gb * 1000).toFixed(0) + ' per TB' : s === 'cooler' ? (p.rad ? p.rad + ' mm radiator' : p.h + ' mm tall') : s === 'psu' ? (p.grade === 'None' ? 'No 80 Plus rating listed' : '80 Plus ' + p.grade) : 'Cards up to ' + p.gpuMax + ' mm, coolers up to ' + p.coolMax + ' mm';
   }
-  function gap(p) { return p.offers.length > 1 ? p.offers[p.offers.length - 1].p - p.offers[0].p : 0; }
+  function low(p) { return Math.min.apply(null, p.offers.map(function (o) { return o.p; })); }
+  function gap(p) { return Math.max.apply(null, p.offers.map(function (o) { return o.p; })) - low(p); }
   function draw() {
     var q = $('#pq').value.toLowerCase().split(/\s+/).filter(Boolean), list = D[slot].filter(function (p) { var n = p.n.toLowerCase(); return q.every(function (w) { return n.indexOf(w) > -1; }); });
     if ($('#psort').value === 'gap') list = list.filter(gap).sort(function (a, b) { return gap(b) - gap(a); });
     $('#ptable').innerHTML = '<thead><tr><th>' + E.NAMES[slot] + '</th>' + keys.map(function (k) { return '<th class="pr">' + D.shops[k].name + '</th>'; }).join('') + '<th><span class="vh">Use it</span></th></tr></thead><tbody>' + list.slice(0, max).map(function (p) {
       return '<tr><td><b>' + U.esc(p.n) + '</b><span>' + facts(slot, p) + (p.odd ? '. Unusually cheap, ask the shop first' : '') + '</span></td>' + keys.map(function (k) {
         var o = p.offers.filter(function (x) { return x.s === k; })[0];
-        return '<td class="pr" data-s="' + D.shops[k].name + '">' + (o ? '<a target="_blank" rel="noopener noreferrer" href="' + U.esc(E.link(o)) + '"' + (o === p.offers[0] && p.offers.length > 1 ? ' class="best"' : '') + '>' + o.p + '</a>' : '<i>not listed</i>') + '</td>';
+        return '<td class="pr" data-s="' + D.shops[k].name + '">' + (o ? '<a target="_blank" rel="noopener noreferrer" href="' + U.esc(E.link(o)) + '"' + (o.p === low(p) && p.offers.length > 1 ? ' class="best"' : '') + '>' + o.p + '</a>' : '<i>not listed</i>') + '</td>';
       }).join('') + '<td><button class="link" data-use="' + p.id + '" aria-label="Put ' + U.esc(p.n) + ' in my PC">Use it</button></td></tr>';
     }).join('') + '</tbody>';
     $('#pmore').innerHTML = list.length > max ? '<button class="btn ghost" id="pall">Show all ' + list.length + '</button>' : list.length ? '' : 'Nothing matches. Try fewer words or another type of part.';

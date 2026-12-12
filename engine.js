@@ -100,12 +100,13 @@
   /* Rebuild the lists for the shops and options the person picked. */
   var ALL = {}, opt = { shops: null, wifi: false, tb: false };
   SLOTS.forEach(function (k) { ALL[k] = D[k]; });
+  function real(x) { return x.p + (D.shops && D.shops[x.s] && D.shops[x.s].abroad ? 4 : 0); } // same rule as update/refresh.mjs
   function use(o) {
     opt = { shops: o && o.shops && o.shops.length ? o.shops : null, wifi: !!(o && o.wifi), tb: !!(o && o.tb) };
     SLOTS.forEach(function (k) {
       asc[k] = ALL[k].map(function (p) {
         // "gone" is set when the page finds out that a shop has just sold out
-        var of = p.offers.filter(function (x) { return !x.gone && (!opt.shops || opt.shops.indexOf(x.s) > -1); }).sort(function (x, y) { return x.p - y.p; });
+        var of = p.offers.filter(function (x) { return !x.gone && (!opt.shops || opt.shops.indexOf(x.s) > -1); }).sort(function (x, y) { return real(x) - real(y); });
         return of.length === p.offers.length && of[0] === p.offers[0] && of[0].p === p.bhd ? p : of.length ? Object.assign({}, p, { offers: of, bhd: of[0].p }) : null;
       }).filter(Boolean).sort(byPrice);
     });

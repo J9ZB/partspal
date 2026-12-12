@@ -1,5 +1,5 @@
 /* Reads public prices from Bahrain shops and writes ../data.js, the parts list the website uses.
-   Runs by itself on GitHub every few hours (.github/workflows/prices.yml). To run it by hand: node update/refresh.mjs
+   Runs by itself on GitHub every three hours (.github/workflows/prices.yml). To run it by hand: node update/refresh.mjs
    A part is only listed when its size, power and socket are known, so the fit checks never guess.
    If a shop cannot be read, its last prices are kept with their original date: two days for most shops, three weeks for
    Gamers Point, because the website checks every Gamers Point price it shows again in the visitor's browser. */
@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { CPU, GPU, CHIP, COOLER, GPULEN, CASE, NO_OLD } from './specs.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, '..', 'data.js'), SAVED = path.join(HERE, 'shops.json');
-const NOW = new Date(), KEEP = { co: 48, cz: 48, gp: 24 * 21 }, only = process.argv.includes('--offline');
+const NOW = new Date(), KEEP = { co: 48, cz: 48, gp: 24 * 21, gg: 48 }, only = process.argv.includes('--offline');
 const SLOTS = ['cpu', 'board', 'ram', 'gpu', 'ssd', 'cooler', 'psu', 'case'];
-const SHOPS = { co: { name: 'Computia', url: 'https://computia.me' }, gp: { name: 'Gamers Point', url: 'https://gamerspoint.bh' }, cz: { name: 'Cazasouq', url: 'https://www.cazasouq.com' } };
+const SHOPS = { co: { name: 'Computia', url: 'https://computia.me', note: 'Delivery in Bahrain is BHD 2.' }, gp: { name: 'Gamers Point', url: 'https://gamerspoint.bh' }, cz: { name: 'Cazasouq', url: 'https://www.cazasouq.com' }, gg: { name: 'GCC Gamers', url: 'https://gccgamers.com', abroad: 1, note: 'Ships from Dubai in 3 to 7 working days. This includes 10% import VAT. Customs may charge more.' } };
+const VAT = 1.1; // GCC Gamers ships from Dubai, and its shipping policy says the customer pays Bahrain's import VAT.
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function get(url) {
   for (let i = 0; ; i++) {
@@ -32,7 +33,7 @@ async function computia() {
   const out = [], cats = { cpu: 75, board: 21, ram: 50, ssd: 22, gpu: 33, psu: 32, case: 80, cooler: 53 };
   for (const k of SLOTS) for (let p = 1; ; p++) {
     const L = JSON.parse(await get(`${SHOPS.co.url}/wp-json/wc/store/v1/products?category=${cats[k]}&per_page=100&page=${p}&stock_status=instock`));
-    for (const x of L) if (x.is_in_stock && x.prices.currency_code === 'BHD') out.push({ k, t: plain(x.name), body: plain(x.short_description + ' ' + x.description), price: x.prices.price / 10 ** x.prices.currency_minor_unit, url: x.permalink });
+    for (const x of L) if (x.is_in_stock && x.prices.currency_code === 'BHD') out.push({ k, t: plain(x.name), body: plain(x.short_description + ' ' + x.description), price: x.prices.price / 10 ** x.prices.currency_minor_unit, url: x.permalink, h: 1, v: x.id });
     await wait(1000); if (L.length < 100) break;
   }
   return out;
@@ -48,6 +49,22 @@ async function gamersPoint() {
     await wait(3000);
   }
   return out;
+}
+/* GCC Gamers shows name, stock and price in BHD on each category page. */
+async function gccGamers() {
+  const out = [], seen = new Set(), cats = { cpu: 'processors', board: 'motherboards', ram: 'ram', ssd: 'internal-ssds', gpu: 'graphics-cards', psu: 'power-supplies', case: 'cases', cooler: 'liquid-coolers' };
+  for (const k of SLOTS) for (let p = 1; p < 20; p++) {
+    const html = await get(`${SHOPS.gg.url}/bh/category/${cats[k]}?page=${p}`), L = ggList(html), fresh = L.filter(x => !seen.has(x.url));
+    for (const x of fresh) { seen.add(x.url); if (x.stock) out.push({ k: k === 'cooler' ? k : null, t: x.t, body: '', price: x.price, url: x.url }); }
+    await wait(1000); if (!fresh.length || p * 40 >= (+(/"numberOfItems":(\d+)/.exec(html) || [])[1] || 0)) break;
+  }
+  return out;
+}
+export function ggList(html) {
+  return html.split('<h3 ').slice(1).map(s => {
+    const a = /href="(\/bh\/product\/[^"]+)">([^<]+)<\/a><\/h3>/.exec(s), p = /class="tabular-nums"[^>]*>([\d,.]+)<\/span><span[^>]*>\.د\.ب/.exec(s.slice(0, 2500));
+    return a && p && { t: plain(a[2]).replace(/\s*\|[^|]*$/, '').replace(/\s+[-–]\s+(?=[A-Z0-9/.-]*\d)[A-Z0-9][A-Z0-9/.-]{5,}$/, '').replace(/\((?!\d+\s*x\s*\d)[^()]*\)/g, ' '), url: SHOPS.gg.url + a[1], price: +p[1].replace(/,/g, ''), stock: />In Stock</.test(s.slice(0, 2500)) };
+  }).filter(Boolean);
 }
 /* Cazasouq publishes each product's price in the page itself. The page list comes from its sitemap, and only names that look like parts are opened. */
 const CZ_IN = /ryzen-\d|core-i\d|core-ultra|motherboard|\b[abhxz]\d{3}[a-z]?\b|ddr[45]|\brtx|\brx-?\d|graphics|psu|power-supply|\d{3,4}w\b|case|tower|nvme|m-2|ssd|cooler/;
@@ -176,7 +193,7 @@ const PARSE = {
     return { n, gpuMax: Math.min(...G), coolMax: Math.min(...K), forms, rad };
   },
   cooler(t, body) {
-    if (/thermal paste|bracket|fan pack|case fan|kit only|\bssd\b|ram cooler/i.test(t)) return null;
+    if (/lga ?4677|str5|\bsp[356]\b|thermal paste|bracket|fan pack|case fan|kit only|\bssd\b|ram cooler/i.test(t)) return null;
     const s = t + ' ' + body, low = t.toLowerCase(), k = COOLER.find(c => c[0].test(low)), n0 = cleanTitle(t).replace(/@/, '').replace(/\b(cpu|air|cooler|cooling|liquid|aio|water|tower|single|dual|processor|for|and|with|\d+\s*heat ?pipes?|black|argb|a-rgb|rgb|non-rgb|fan|all-in-one|intel|amd|edition)\b/gi, ' ').replace(/[()|,&]|\s-\s|\s-$/g, ' ').replace(/\s+/g, ' ').replace(/^[-\s]+|[-\s]+$/g, '').trim().split(' ').slice(0, 6).join(' ');
     const liquid = /liquid|aio|water|radiator/i.test(t);
     if (liquid) {
@@ -205,11 +222,13 @@ export function digest(x) {
   try { o.d = PARSE[k](t, x.body || ''); if (k === 'case' && !o.d) o.q = PARSE.case(t, 'GPU 300 mm. CPU cooler 160 mm. Supports ATX'); } catch { }
   return o;
 }
+// An order from Dubai has its own delivery and a longer wait, so it has to be at least BHD 4 cheaper to be picked first.
+const real = o => o.p + (SHOPS[o.s].abroad ? 4 : 0);
 export function build(shops) {
   const P = {}, lack = {}; SLOTS.forEach(k => P[k] = new Map());
   for (const pass of [0, 1]) for (const s of Object.keys(shops)) for (const x of shops[s].items) {
     const k = x.k; let p = x.d ? { ...x.d } : null;
-    const offer = { s, p: Math.round(x.price * 100) / 100, u: x.url.replace(SHOPS[s].url, ''), h: x.h ? 1 : undefined, v: x.v };
+    const offer = { s, p: Math.round(x.price * (SHOPS[s].abroad ? VAT : 1) * 100) / 100, u: x.url.replace(SHOPS[s].url, ''), h: x.h ? 1 : undefined, v: x.v };
     if (k === 'case' && !p && pass === 1) { // a shop that gives no sizes can still offer a case we already know
       const q = x.q; if (!q) continue; const e = P.case.get(keyOf(k, q)); if (e) addOffer(e, offer); else lack[k] = (lack[k] || 0) + 1; continue;
     }
@@ -222,7 +241,7 @@ export function build(shops) {
     } else if (k === 'gpu' && !p.len) { if (e) addOffer(e, offer); else lack.gpu = (lack.gpu || 0) + 1; }
   }
   const out = {};
-  SLOTS.forEach(k => out[k] = [...P[k].values()].map(p => { p.offers.sort((a, b) => a.p - b.p); p.bhd = p.offers[0].p; return p; }).sort((a, b) => a.bhd - b.bhd));
+  SLOTS.forEach(k => out[k] = [...P[k].values()].map(p => { p.offers.sort((a, b) => real(a) - real(b)); p.bhd = p.offers[0].p; return p; }).sort((a, b) => a.bhd - b.bhd));
   // A price far under the others for the same size is often an old listing, so the site tells people to ask first.
   for (const k of ['ssd', 'ram']) for (const p of out[k]) {
     const same = out[k].filter(q => q.gb === p.gb && q.type === p.type && !q.sata === !p.sata).map(q => q.bhd).sort((a, b) => a - b);
@@ -235,7 +254,7 @@ function addOffer(e, o) { const i = e.offers.findIndex(x => x.s === o.s); if (i 
 async function main() {
   let saved = {}; try { saved = JSON.parse(fs.readFileSync(SAVED, 'utf8')); } catch { }
   const one = (process.argv.find(a => a.startsWith('--shop=')) || '').slice(7);
-  if (!only) for (const [s, f] of [['co', computia], ['gp', gamersPoint], ['cz', cazasouq]]) {
+  if (!only) for (const [s, f] of [['co', computia], ['gp', gamersPoint], ['cz', cazasouq], ['gg', gccGamers]]) {
     if (one && one !== s) continue;
     try {
       const items = await f(saved[s]), was = saved[s] ? saved[s].items.length : 0;
