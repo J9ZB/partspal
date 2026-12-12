@@ -39,10 +39,10 @@
       case 'cpu': return (use === 'gaming' ? (b.gpu ? 'Runs the game and keeps up with the graphics card.' : 'Runs everything and makes the picture too, since it has graphics built in.')
         : use === 'study' ? 'Runs all your programs, and makes the picture too.' : 'Does most of the work when you export a video.');
       case 'board': return 'Connects all the other parts. ' + (p.wifi ? 'WiFi is built in.' : 'No WiFi, so you need a network cable or a small USB adapter.');
-      case 'ram': return 'Keeps open programs running smoothly. ' + (p.gb < 16 ? 'This is the minimum, and 16 GB is more comfortable.' : p.gb < 32 ? 'Enough for games and everyday work.' : 'Plenty, even with a game and many tabs open.');
+      case 'ram': return 'Holds whatever you have open. ' + (p.gb < 16 ? 'It works, but 16 GB is more comfortable.' : p.gb < 32 ? 'Enough for games and everyday work.' : 'Plenty, even with a game and many tabs open.');
       case 'gpu': return use === 'gaming' ? 'Draws the game. ' + games(p) + '.' : 'Speeds up effects, previews and 3D work.';
       case 'ssd': return 'Keeps your files. ' + (use === 'gaming' ? 'Room for ' + room(p.gb) + '.' : p.gb >= 1000 ? 'Plenty of room for Windows and large projects.' : 'Room for Windows, programs and documents.');
-      case 'cooler': return 'Stops the processor from overheating. Strong enough for this one.';
+      case 'cooler': return 'Stops the processor from overheating, and it\'s strong enough for this one.';
       case 'psu': return 'Powers everything, with some to spare.';
       case 'case': return 'Holds everything. ' + (b.gpu ? 'Your graphics card fits inside.' : 'There is space to add a graphics card later.');
     }

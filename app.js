@@ -134,7 +134,7 @@
         (S.changed && b[S.changed] ? '<button class="btn" id="fix">Keep my ' + E.NAMES[S.changed].toLowerCase() + ' and fix the rest</button>' : '') + (S.prev ? '<button class="link" id="undo">Undo my change</button>' : '') + '</div></div>';
     }
     h += '<div class="tabs" role="tablist" aria-label="This PC">' + [['overview', 'Overview'], ['parts', 'Parts'], ['buy', 'Buy it'], ['fit', bad.length ? 'Fit check: ' + bad.length + (bad.length > 1 ? ' problems' : ' problem') : 'Fit check']].map(function (x) { return bad.length && x[0] === 'overview' ? '' : '<button type="button" role="tab" data-tab="' + x[0] + '"' + (x[0] === 'fit' && bad.length ? ' class="no"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div><div data-p="overview" role="tabpanel">';
-    if (!bad.length) h += '<section class="does"><h3>What it can do</h3><ul>' + P.does(b, S.use).map(function (x) { return '<li><span>' + x.name + '</span><i class="m' + x.n + '" aria-hidden="true"></i><b>' + x.word + '</b></li>'; }).join('') + '</ul><p>A guide based on the parts, not a measured speed.</p></section><section class="tune" id="tune" aria-label="Quick changes"></section><div class="row end"><button class="btn" data-go="parts">See the parts</button><button class="link" id="keep">Save to compare</button><button class="link" id="copy">Copy my build</button></div>';
+    if (!bad.length) h += '<section class="does"><h3>What it can do</h3><ul>' + P.does(b, S.use).map(function (x) { return '<li><span>' + x.name + '</span><i class="m' + x.n + '" aria-hidden="true"></i><b>' + x.word + '</b></li>'; }).join('') + '</ul><p>Our estimate from the parts. We haven't measured the speed.</p></section><section class="tune" id="tune" aria-label="Quick changes"></section><div class="row end"><button class="btn" data-go="parts">See the parts</button><button class="link" id="keep">Save to compare</button><button class="link" id="copy">Copy my build</button></div>';
     h += '</div><div data-p="parts" role="tabpanel"><div class="plh"><h3>The ' + E.SLOTS.filter(function (s) { return b[s]; }).length + ' parts</h3><label class="sw"><input type="checkbox" id="specs"' + (specs ? ' checked' : '') + '><span>Show specs</span></label></div>' + split(b, t) + '<section aria-label="Parts">' + E.SLOTS.map(function (s) {
       var p = b[s];
       return '<div class="part' + (badSlots[s] ? ' bad' : '') + '"><div class="ico">' + PP_DRAW.icon(s) + '</div><div><div class="slot">' + E.NAMES[s] + '</div><b>' +
@@ -143,7 +143,7 @@
     }).join('') + '</section><div class="row end"><button class="btn" data-go="buy">How to buy it</button></div></div><div data-p="fit" role="tabpanel"><section class="side"><h3>' +
       (bad.length ? (all.length - bad.length) + ' of ' + all.length + ' checks passed' : 'All ' + all.length + ' checks passed') + '</h3><ul class="checks">' +
       all.slice().sort(function (x, y) { return x.ok - y.ok; }).map(function (x) { return '<li class="' + (x.ok ? '' : 'no') + '">' + (x.ok ? TICK : CROSS) + '<div><b>' + x.title + '</b><span' + (x.ok ? ' class="spec"' : '') + '>' + esc(x.text) + '</span></div></li>'; }).join('') +
-      '</ul></section></div><div data-p="buy" role="tabpanel">' + buy(b) + '<section class="next"><div><h3>Want a person to check it before you buy?</h3><p>One of us confirms the parts, prices and stock. It will cost ' + money(C.checkPrice) + ', and it\'s free while we\'re testing.</p></div><div class="row"><button class="btn" id="req"' + (bad.length ? ' disabled' : '') + '>Request a build check</button></div></section></div>';
+      '</ul></section></div><div data-p="buy" role="tabpanel">' + buy(b) + '<section class="next"><div><h3>Want a person to check it before you buy?</h3><p>One of us goes over the parts and checks the prices and stock. It will cost ' + money(C.checkPrice) + ', but it\'s free while we\'re testing.</p></div><div class="row"><button class="btn" id="req"' + (bad.length ? ' disabled' : '') + '>Request a build check</button></div></section></div>';
     $('#out').innerHTML = h; $('#bench').classList.toggle('clash', !!bad.length); tabs();
     $('#again').onclick = function () { go('build', 'ask'); };
     var T = [].slice.call(document.querySelectorAll('#out [role=tab]'));
@@ -184,7 +184,7 @@
       return '<div><b>' + D.shops[k].name + '</b><span>' + money(by[k].reduce(function (n, s) { return n + b[s].bhd; }, 0)) + '</span><p>' + by[k].map(function (s) { return E.NAMES[s]; }).join(', ') + '</p><button class="link" data-list="' + k + '">Copy this list</button></div>';
     }).join('') + '</div>' + (most >= 1 ? '<p>Picking the lowest price for each part saves you up to ' + money(most) + ' on this list.</p>' : '') +
       '<div class="row"><button class="btn ghost" id="recheck">Check prices now</button><span id="rmsg" role="status">' + (S.liveMsg && S.live ? S.liveMsg : 'Delivery is not included. Ask each shop.') + '</span></div>' +
-      '<h4>2. Have it put together</h4><p>You can do it yourself, or ask a shop. On 12 December 2026, Computia listed assembly at BHD 12 and Cazasouq at BHD 15. Ask first if they accept parts from another shop.</p>' +
+      '<h4>2. Have it put together</h4><p>You can do it yourself, or ask a shop. On 12 December 2026, Computia listed assembly at BHD 12 and Cazasouq at BHD 15. Ask first if they'll take parts from another shop.</p>' +
       '<h4>3. Get what is not in the price</h4><ul><li>A screen, keyboard and mouse, if you don\'t have them</li><li>Windows. Ask the shop if installation includes a licence</li><li>' + (b.board.wifi ? 'Nothing for the internet, because WiFi is built in' : 'A network cable or a USB WiFi adapter, because this PC has no WiFi') + '</li></ul></section>';
   }
   /* A message the person can send to the shop as it is. */
@@ -258,7 +258,7 @@
         if (S.own) { S.build = Object.assign({}, b); E.SLOTS.forEach(function (s) { if (b[s]) S.build[s] = E.find(s, b[s].id) || b[s]; }); }
         else { var r = E.solve(S.budget, S.use), msg = S.liveMsg; S.build = r.build; S.low = r.cheapest; S.live = live; S.liveMsg = msg; }
         render(b); save(); if (round < 4) { clearTimeout(waiting); waiting = setTimeout(function () { recheck({ round: round + 1 }); }, 500); }
-        toast('A shop changed a price or sold out, so your list was updated');
+        toast('A shop changed a price or sold out, so we updated your list');
       } else if (auto) { if ($('#recheck')) { $('#recheck').disabled = false; $('#rmsg').textContent = S.liveMsg; } marks(); } else render(b);
       log('recheck', { good: good, changed: changed });
     });
