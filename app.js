@@ -1,6 +1,6 @@
 /* PartsPal screens. Reads parts from data.js and all rules from engine.js. */
 (function () {
-  var D = PP_DATA, E = PP, C = PP_CONFIG, $ = function (s) { return document.querySelector(s); };
+  var D = PP_DATA, E = PP, C = PP_CONFIG, P = PP_PLAIN, $ = function (s) { return document.querySelector(s); };
   var S = { budget: 800, use: 'gaming', build: null, changed: null, prev: null };
   window.PP_STATE = S;
 
@@ -64,7 +64,7 @@
   function stage(b, old) {
     var bad = E.fails(b), need = E.needW(b), load = E.demand(b), short = b.psu.w < need, m = Math.max(b.psu.w, need);
     $('#stage').innerHTML = '<div class="status' + (bad.length ? ' no' : '') + '">' + (bad.length ? (b.gpu && b.gpu.len > b.case.gpuMax ? r1(b.gpu.len - b.case.gpuMax) + ' mm too long' : 'Something doesn\'t fit') : 'Everything fits') + '</div>' + PP_DRAW.pc(b, old) +
-      '<div class="watts"><div class="wbar"><span style="width:' + Math.min(load, m) / m * 100 + '%"' + (short ? ' class="no"' : '') + '></span><i style="left:' + need / m * 100 + '%"></i></div><p>Uses about ' + load + ' W at full load. ' + (short ? 'It needs a ' + need + ' W supply and this one is ' + b.psu.w + ' W.' : 'We recommend ' + need + ' W and it has ' + b.psu.w + ' W.') + '</p></div>';
+      '<div class="watts"><div class="wbar"><span style="width:' + Math.min(load, m) / m * 100 + '%"' + (short ? ' class="no"' : '') + '></span><i style="left:' + need / m * 100 + '%"></i></div><p class="plain">' + (short ? 'The power supply is too weak for this PC.' : 'The power supply is strong enough, with some to spare.') + '</p><p class="spec">Uses about ' + load + ' W at full load. ' + (short ? 'It needs a ' + need + ' W supply and this one is ' + b.psu.w + ' W.' : 'We recommend ' + need + ' W and it has ' + b.psu.w + ' W.') + '</p></div>';
     $('#stage').querySelectorAll('[data-slot]').forEach(function (g) { g.onclick = function () { if (S.build) choose(g.dataset.slot); }; });
   }
   var TICK = '<svg width="22" height="22" viewBox="0 0 22 22" role="img" aria-label="Passed"><circle cx="11" cy="11" r="10" fill="#17714f"/><path d="M6 11.5l3.4 3.4L16 8" fill="none" stroke="#fff" stroke-width="2.4"/></svg>';
@@ -81,8 +81,20 @@
     $('#raise').onclick = function () { setForm(up); $('#ask').requestSubmit(); };
   }
 
+  /* Suggested budgets for people who don't know what a PC should cost. */
+  var START = { gaming: [['Light games', 200], ['Good', 350], ['Better', 500], ['High end', 800]], study: [['Basic', 180], ['Good', 260], ['Fast', 400]], creative: [['Basic', 350], ['Good', 600], ['High end', 1000]] };
+  function caption() {
+    $('#hint').innerHTML = S.build ? '<b>' + esc(P.line(S.build, S.use)) + '</b> The price covers the PC only, without a screen.' : S.budget > 0 ? 'Not enough for a complete new PC yet.' : 'Type how much you can spend.';
+    $('#starts').innerHTML = '<span>Not sure? Start from</span>' + START[S.use].map(function (q) { return '<button type="button" data-n="' + q[1] + '"' + (S.budget === q[1] ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + q[0] + ' <b>' + q[1] + '</b></button>'; }).join('');
+  }
+  $('#starts').onclick = function (e) { var x = e.target.closest('[data-n]'); if (!x) return; var n = x.dataset.n; setForm(n); solve(); $('#starts [data-n="' + n + '"]').focus(); };
+  /* Specs are one switch away everywhere on the page. The choice is remembered. */
+  var specs = false; try { specs = localStorage.getItem('partspal_specs') === '1'; } catch (e) { }
+  function showSpecs(on) { specs = on; document.body.classList.toggle('specs', on); try { localStorage.setItem('partspal_specs', on ? '1' : '0'); } catch (e) { } }
+  document.body.classList.toggle('specs', specs);
+
   function render(old) {
-    var b = S.build, U = E.USES[S.use];
+    var b = S.build, U = E.USES[S.use]; caption();
     if (!b) return renderLow(old);
     stage(b, old);
     var all = E.check(b), bad = all.filter(function (x) { return !x.ok; }), t = E.total(b), left = r1(S.budget - t), badSlots = {};
@@ -91,17 +103,18 @@
     var h = '<div class="sum"><h2>' + money(t) + '</h2><p>' + money(Math.abs(left)) + (left >= 0 ? ' under' : ' over') + ' your ' + money(S.budget) + ' budget for ' + U.label.toLowerCase() + '. ' +
       (U.cap && S.budget > U.cap ? 'Spending more than ' + money(U.cap) + ' would barely help for this use. ' : '') + 'Screen, keyboard and Windows are not included.</p></div>';
     if (bad.length) {
-      h += '<div class="alert" role="alert"><h3>' + (bad.length === 1 ? 'One thing does not fit' : bad.length + ' things do not fit') + '</h3><p>' + bad.map(function (x) { return esc(x.text); }).join(' ') + '</p><div class="row">' +
+      h += '<div class="alert" role="alert"><h3>' + (bad.length === 1 ? 'One thing does not fit' : bad.length + ' things do not fit') + '</h3><p>' + bad.map(function (x) { return esc(x.text + ' ' + P.means(x.id)).trim(); }).join(' ') + '</p><div class="row">' +
         (S.changed && b[S.changed] ? '<button class="btn" id="fix">Keep my ' + E.NAMES[S.changed].toLowerCase() + ' and fix the rest</button>' : '') + (S.prev ? '<button class="link" id="undo">Undo my change</button>' : '') + '</div></div>';
     }
-    h += split(b, t) + '<div class="cols"><section aria-label="Parts">' + E.SLOTS.map(function (s) {
+    if (!bad.length) h += '<section class="does"><h3>What it can do</h3><ul>' + P.does(b, S.use).map(function (x) { return '<li><span>' + x.name + '</span><i class="m' + x.n + '" aria-hidden="true"></i><b>' + x.word + '</b></li>'; }).join('') + '</ul><p>A guide based on the parts, not a measured speed.</p></section><section class="tune" id="tune" aria-label="Quick changes"></section>';
+    h += '<div class="plh"><h3>The parts</h3><label class="sw"><input type="checkbox" id="specs"' + (specs ? ' checked' : '') + '><span>Show specs</span></label></div>' + split(b, t) + '<div class="cols"><section aria-label="Parts">' + E.SLOTS.map(function (s) {
       var p = b[s];
       return '<div class="part' + (badSlots[s] ? ' bad' : '') + '"><div class="ico">' + PP_DRAW.icon(s) + '</div><div><div class="slot">' + E.NAMES[s] + '</div><b>' +
-        (p ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(E.link(p.offers[0])) + '">' + esc(p.n) + '</a>' : 'None') + '</b><p>' + esc(E.why(b, s, S.use)) + '</p>' + (p ? offers(p) : '') + '</div><div><div class="price">' + (p ? money(p.bhd) : '') +
+        (p ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(E.link(p.offers[0])) + '">' + esc(p.n) + '</a>' : 'None') + '</b><p>' + esc(badSlots[s] ? E.why(b, s, S.use) : P.part(b, s, S.use)) + '</p>' + (p && !badSlots[s] ? '<p class="spec">' + esc(E.why(b, s, S.use)) + '</p>' : '') + (p ? offers(p) : '') + '</div><div><div class="price">' + (p ? money(p.bhd) : '') +
         '</div><div class="act"><button class="link" data-slot="' + s + '" aria-label="Change ' + E.NAMES[s].toLowerCase() + '">Change</button></div></div></div>';
-    }).join('') + '</section>' + buy(b) + better(b, t, bad.length) + '<section class="side"><h3>' +
+    }).join('') + '</section>' + buy(b) + '<section class="side"><h3>' +
       (bad.length ? (all.length - bad.length) + ' of ' + all.length + ' checks passed' : 'All ' + all.length + ' checks passed') + '</h3><ul class="checks">' +
-      all.slice().sort(function (x, y) { return x.ok - y.ok; }).map(function (x) { return '<li class="' + (x.ok ? '' : 'no') + '">' + (x.ok ? TICK : CROSS) + '<div><b>' + x.title + '</b><span>' + esc(x.text) + '</span></div></li>'; }).join('') +
+      all.slice().sort(function (x, y) { return x.ok - y.ok; }).map(function (x) { return '<li class="' + (x.ok ? '' : 'no') + '">' + (x.ok ? TICK : CROSS) + '<div><b>' + x.title + '</b><span' + (x.ok ? ' class="spec"' : '') + '>' + esc(x.text) + '</span></div></li>'; }).join('') +
       '</ul></section></div><section class="next"><div><h3>Want a person to check it before you buy?</h3><p>One of us reviews your build, confirms the latest prices and stock, and replies with a final shopping list. It will cost ' + money(C.checkPrice) +
       '. It\'s free while we\'re testing.</p></div><div class="row"><button class="btn" id="req"' + (bad.length ? ' disabled' : '') + '>Request a build check</button><button class="link" id="keep">Save to compare</button><button class="link" id="copy">Copy my build</button></div></section>';
     $('#out').innerHTML = h;
@@ -112,10 +125,12 @@
       if (!r) { toast('Nothing on our list works with that part. Undo it or pick another.'); return; }
       S.build = r; S.prev = S.changed = null; render(b); save(); toast('Fixed. Everything fits now.');
     };
-    if ($('#undo')) $('#undo').onclick = function () { S.build = S.prev; S.prev = S.changed = null; log('undo'); render(b); save(); };
+    if ($('#undo')) $('#undo').onclick = undo;
     $('#keep').onclick = function () { document.dispatchEvent(new CustomEvent('pp-keep')); };
     $('#recheck').onclick = function () { recheck(false); };
-    if ($('#upg')) $('#upg').onclick = function () { setForm($('#upg').dataset.to); solve(); toast('Budget raised to ' + money(S.budget)); };
+    $('#specs').onchange = function () { showSpecs(this.checked); };
+    document.querySelectorAll('#out [data-list]').forEach(function (x) { x.onclick = function () { copy(shopList(x.dataset.list)); log('shoplist'); }; });
+    clearTimeout(tuning); if (!bad.length) tuning = setTimeout(tune, 220);
     $('#req').onclick = request;
     $('#copy').onclick = function () { copy(summary()); log('copy'); };
   }
@@ -131,26 +146,56 @@
   function buy(b) {
     var by = {}; E.SLOTS.forEach(function (s) { if (b[s]) { var o = b[s].offers[0]; (by[o.s] = by[o.s] || []).push(s); } });
     var keys = Object.keys(by), most = E.SLOTS.reduce(function (n, s) { var o = b[s] && b[s].offers; return n + (o && o.length > 1 ? o[o.length - 1].p - o[0].p : 0); }, 0);
-    return '<section class="buy"><h3>Where to buy it</h3><div class="shops3">' + keys.map(function (k) {
-      return '<div><b>' + D.shops[k].name + '</b><span>' + money(by[k].reduce(function (n, s) { return n + b[s].bhd; }, 0)) + '</span><p>' + by[k].map(function (s) { return E.NAMES[s]; }).join(', ') + '</p></div>';
+    return '<section class="buy"><h3>How to get this PC</h3><h4>1. Buy the parts</h4><div class="shops3">' + keys.map(function (k) {
+      return '<div><b>' + D.shops[k].name + '</b><span>' + money(by[k].reduce(function (n, s) { return n + b[s].bhd; }, 0)) + '</span><p>' + by[k].map(function (s) { return E.NAMES[s]; }).join(', ') + '</p><button class="link" data-list="' + k + '">Copy this list</button></div>';
     }).join('') + '</div>' + (most >= 1 ? '<p>Picking the lowest price for each part saves you up to ' + money(most) + ' on this list.</p>' : '') +
-      '<div class="row"><button class="btn ghost" id="recheck">Check prices now</button><span id="rmsg" role="status">' + (S.liveMsg && S.live ? S.liveMsg : 'Delivery is not included. Ask each shop.') + '</span></div></section>';
+      '<div class="row"><button class="btn ghost" id="recheck">Check prices now</button><span id="rmsg" role="status">' + (S.liveMsg && S.live ? S.liveMsg : 'Delivery is not included. Ask each shop.') + '</span></div>' +
+      '<h4>2. Have it put together</h4><p>You can do it yourself, or ask a shop. On 12 December 2026, Computia listed assembly at BHD 12 and Cazasouq at BHD 15. Ask first if they accept parts from another shop.</p>' +
+      '<h4>3. Get what is not in the price</h4><ul><li>A screen, keyboard and mouse, if you don\'t have them</li><li>Windows. Ask the shop if installation includes a licence</li><li>' + (b.board.wifi ? 'Nothing for the internet, because WiFi is built in' : 'A network cable or a USB WiFi adapter, because this PC has no WiFi') + '</li></ul></section>';
   }
-  /* What a little more money changes, found by running the same search again. */
-  function better(b, t, bad) {
-    if (bad) return '';
-    var U = E.USES[S.use], now = E.score(b, S.use), hit = null;
-    if (!U.cap || S.budget < U.cap) [25, 50, 100].some(function (x) {
-      var n = E.solve(S.budget + x, S.use).build; if (!n) return false;
-      var ch = E.SLOTS.filter(function (s) { return ['gpu', 'cpu', 'ram', 'ssd'].indexOf(s) > -1 && n[s] && (!b[s] || n[s].id !== b[s].id) && big(s, n[s], b[s]); });
-      if (E.score(n, S.use) > now + .05 && ch.length) { hit = { to: S.budget + x, x: x, n: n, s: ch[0] }; return true; } return false;
-    });
-    if (!hit) return '';
-    var s = hit.s, p = hit.n[s], was = b[s];
-    return '<section class="upg"><h3>' + money(hit.x) + ' more gets you</h3><p><b>' + esc(s === 'gpu' ? p.chip : s === 'cpu' ? p.n : s === 'ram' ? p.gb + ' GB of memory' : size(p.gb) + ' of storage') + '</b> instead of ' + esc(s === 'gpu' ? (was ? 'the ' + was.chip : 'built-in graphics') : s === 'cpu' ? 'the ' + was.n : s === 'ram' ? was.gb + ' GB' : size(was.gb)) + '.</p><button class="btn ghost" id="upg" data-to="' + hit.to + '">Show the ' + money(hit.to) + ' build</button></section>';
+  /* A message the person can send to the shop as it is. */
+  function shopList(k) {
+    var b = S.build, mine = E.SLOTS.filter(function (s) { return b[s] && b[s].offers[0].s === k; });
+    return 'Hello ' + D.shops[k].name + ', do you have these in stock, and what is the total with delivery?\n' + mine.map(function (s) { return '- ' + b[s].n + ' (' + money(b[s].bhd) + ') ' + E.link(b[s].offers[0]); }).join('\n') +
+      '\nListed total: ' + money(mine.reduce(function (n, s) { return n + b[s].bhd; }, 0));
   }
+  /* One-press changes, each with its real price. Worked out after the list is on screen, so dragging stays quick. */
+  var tuning;
+  function tune() {
+    var b = S.build, box = $('#tune'); if (!b || !box) return;
+    var t = E.total(b), U = E.USES[S.use], L = [], one = document.querySelectorAll('[name=shop]:checked').length === 1 && SHOPS.length > 1;
+    function diff(x) { var d = r1(x - t); return d > 0 ? money(d) + ' more' : d < 0 ? money(-d) + ' less' : 'Same price'; }
+    function swap(slot, title, ok, note) {              // the cheapest part that does it and still fits
+      var o = E.options(b, slot).filter(function (x) { return x.ok && !x.part.odd && ok(x.part); })[0];
+      if (o) L.push({ t: title, p: note(o.part), d: diff(t + o.diff), go: function () { put(slot, o.part); later(); toast('Changed. Everything still fits.'); } });
+    }
+    if (!S.own) {
+      var less = E.solve(Math.floor(t * .88), S.use).build;
+      if (less) L.push({ t: 'Spend less', p: P.line(less, S.use), d: diff(E.total(less)), go: function () { setForm(Math.ceil(E.total(less))); solve(); } });
+      if (S.use !== 'study') [25, 50, 100, 150, 250].some(function (x) {
+        var n = E.solve(S.budget + x, S.use).build, k = S.use === 'gaming' ? 'game' : 'work';
+        if (!n || !n.gpu || b.gpu && n.gpu[k] < b.gpu[k] * 1.1) return false;
+        L.push({ t: S.use === 'gaming' ? 'Faster in games' : 'Faster exports', p: (S.use === 'gaming' && P.option('gpu', n.gpu) !== (b.gpu && P.option('gpu', b.gpu)) ? P.option('gpu', n.gpu) + '. ' : '') + n.gpu.chip + (b.gpu ? ' instead of ' + b.gpu.chip : ' graphics card added'), d: diff(E.total(n)), go: function () { setForm(S.budget + x); solve(); } }); return true;
+      });
+    }
+    if (b.ram.gb < 16) swap('ram', 'More memory', function (p) { return p.gb >= 16 && p.mhz; }, function (p) { return p.gb + ' GB instead of ' + b.ram.gb + ' GB, for more open at once'; });
+    if (b.ssd.gb < 2000) swap('ssd', 'More storage', function (p) { return p.gb >= b.ssd.gb * 1.9 && !p.sata; }, function (p) { return size(p.gb) + ' instead of ' + size(b.ssd.gb); });
+    if (!b.board.wifi) swap('board', 'Add WiFi', function (p) { return p.wifi && p.tier >= b.board.tier; }, function () { return 'A motherboard with WiFi built in'; });
+    if (one) L.push({ t: 'Use all shops again', p: 'Compare every shop for the lowest price', d: '', go: function () { pick(SHOPS); } });
+    else if (!S.own) {
+      var best = null;
+      SHOPS.forEach(function (k) { E.filter({ shops: [k], wifi: $('#wifi').checked, tb: $('#tb').checked }); var n = E.solve(S.budget, S.use).build; if (n && (!best || E.score(n, S.use) > E.score(best.n, S.use))) best = { k: k, n: n }; });
+      readOptions();
+      if (best && E.SLOTS.some(function (s) { return b[s] && b[s].offers[0].s !== best.k; })) L.push({ t: 'Buy it all from one shop', p: D.shops[best.k].name + (best.n.gpu && b.gpu && best.n.gpu.chip !== b.gpu.chip ? ', with the ' + best.n.gpu.chip + ' instead' : ', so there is only one order'), d: diff(E.total(best.n)), go: function () { pick([best.k]); } });
+    }
+    var back = S.prev && !E.fails(b).length;
+    box.innerHTML = (L.length ? '<h3>Want something different?</h3><div class="tg">' + L.map(function (x, i) { return '<button type="button" data-t="' + i + '"><b>' + x.t + '</b><span>' + esc(x.p) + '</span><em>' + x.d + '</em></button>'; }).join('') + '</div>' : '') + (back ? '<button class="link" id="undo">Undo my last change</button>' : '');
+    box.querySelectorAll('[data-t]').forEach(function (x) { x.onclick = function () { log('quick', { what: L[x.dataset.t].t }); L[x.dataset.t].go(); }; });
+    if (back) $('#undo').onclick = undo;
+  }
+  function pick(shops) { document.querySelectorAll('[name=shop]').forEach(function (x) { x.checked = shops.indexOf(x.value) > -1; }); readOptions(); solve(); toast(shops.length === 1 ? 'Now using ' + D.shops[shops[0]].name + ' only' : 'Comparing all shops again'); }
+  function undo() { var was = S.build; S.build = S.prev; S.own = S.was; S.prev = S.changed = null; log('undo'); render(was); save(); }
   function size(gb) { return gb >= 1000 ? gb / 1000 + ' TB' : gb + ' GB'; }
-  function big(s, n, o) { return !o || (s === 'gpu' ? n.game > o.game * 1.05 : s === 'cpu' ? n.game > o.game * 1.04 : n.gb > o.gb * 1.2); }
   /* Gamers Point lets a visitor's browser read a product, so its prices are confirmed on the spot, by themselves.
      The other two do not, so for them we say when we last read the page. If something is sold out, the search runs again. */
   var seen = {}, waiting, MIN10 = 6e5;
@@ -204,28 +249,30 @@
   /* Put one part in, even if it does not fit. Returns how many checks fail. */
   function put(slot, p) {
     S.prev = S.build; S.build = Object.assign({}, S.build); S.build[slot] = p; S.changed = slot;
-    S.own = true; S.live = null; render(S.prev); save(); return E.fails(S.build).length;
+    S.was = S.own; S.own = true; S.live = null; render(S.prev); save(); return E.fails(S.build).length;
   }
   function choose(slot) {
     var removable = slot === 'gpu' && !E.USES[S.use].needGpu && S.build.gpu, all = E.options(S.build, slot), max = 40; log('open', { slot: slot });
-    var d = openDialog('Change the ' + E.NAMES[slot].toLowerCase(), 'You can pick a part that doesn\'t fit. We\'ll show you why and offer to fix it.',
-      '<div class="find"><input class="field" id="q" type="search" placeholder="Search ' + all.length + ' parts" aria-label="Search parts"><label><input type="checkbox" id="fitq"> Only what fits</label></div><div id="opts"></div>');
+    var d = openDialog('Change the ' + E.NAMES[slot].toLowerCase(), 'These all fit your PC. The small number is the change in price.',
+      '<div class="find"><input class="field" id="q" type="search" placeholder="Search ' + all.length + ' parts" aria-label="Search parts"><label><input type="checkbox" id="fitq" checked> Only what fits</label></div><div id="opts"></div>');
     function draw() {
       var q = d.querySelector('#q').value.toLowerCase().split(/\s+/).filter(Boolean), fit = d.querySelector('#fitq').checked;
-      var L = all.filter(function (o) { var n = o.part.n.toLowerCase(); return (!fit || o.ok) && q.every(function (w) { return n.indexOf(w) > -1; }); });
+      var hit = all.filter(function (o) { var n = o.part.n.toLowerCase(); return q.every(function (w) { return n.indexOf(w) > -1; }); }), L = fit ? hit.filter(function (o) { return o.ok || o.current; }) : hit, hid = hit.length - L.length;
+      d.querySelector('.dh p').textContent = fit ? 'These all fit your PC. The small number is the change in price.' : 'You can pick a part that doesn\'t fit. We\'ll show you why and offer to fix it.';
       d.querySelector('#opts').innerHTML = (removable && !q.length ? '<div class="opt"><div><div class="n">No graphics card</div><div class="yes">Uses the graphics built into the processor, if it has any</div></div><div class="p"><small>-' + S.build.gpu.bhd + '</small></div><button class="btn ghost" data-id="0">Remove</button></div>' : '') +
         L.slice(0, max).map(function (o) {
           var of = o.part.offers;
-          return '<div class="opt"><div><div class="n">' + esc(o.part.n) + '</div><div class="' + (o.ok ? 'yes' : 'no') + '">' + (o.current ? 'In your build' : o.ok ? 'Fits your build' : esc(o.why)) + '</div><div class="yes">' + of.map(function (x) { return D.shops[x.s].name + (of.length > 1 ? ' ' + x.p : ''); }).join(', ') + (o.part.odd ? '. Unusually cheap, ask the shop first' : '') + '</div></div><div class="p">' + money(o.part.bhd) +
+          return '<div class="opt"><div><div class="n">' + esc(o.part.n) + '</div><div class="' + (o.ok ? 'yes' : 'no') + '">' + (o.current ? 'In your PC now' : o.ok ? (fit ? '' : 'Fits your PC') : esc(o.why)) + (P.option(slot, o.part) ? (o.ok && (o.current || !fit) ? '. ' : o.ok ? '' : ' ') + P.option(slot, o.part) : '') + '</div><div class="yes">' + of.map(function (x) { return D.shops[x.s].name + (of.length > 1 ? ' ' + x.p : ''); }).join(', ') + (o.part.odd ? '. Unusually cheap, ask the shop first' : '') + '</div></div><div class="p">' + money(o.part.bhd) +
             (o.current ? '' : '<small>' + (o.diff > 0 ? '+' : '') + o.diff + '</small>') + '</div>' + (o.current ? '<span></span>' : '<button class="btn ghost" data-id="' + o.part.id + '" aria-label="Use ' + esc(o.part.n) + '">Use this</button>') + '</div>';
-        }).join('') + (L.length > max ? '<p><button class="link" id="all">Show all ' + L.length + '</button></p>' : L.length ? '' : '<p>No part matches. Try fewer words.</p>');
+        }).join('') + (L.length > max ? '<p><button class="link" id="all">Show all ' + L.length + '</button></p>' : L.length || hid ? '' : '<p>No part matches. Try fewer words.</p>') + (hid ? '<p><button class="link" id="nofit">Show ' + hid + ' more that ' + (hid === 1 ? 'doesn\'t' : 'don\'t') + ' fit, and why</button></p>' : '');
+      if (d.querySelector('#nofit')) d.querySelector('#nofit').onclick = function () { d.querySelector('#fitq').checked = false; draw(); };
       if (d.querySelector('#all')) d.querySelector('#all').onclick = function () { max = 999; draw(); };
     }
     d.querySelector('#q').oninput = d.querySelector('#fitq').onchange = draw; draw();
     d.querySelector('#opts').onclick = function (e) {
       var x = e.target.closest('[data-id]'); if (!x) return;
       var f = put(slot, x.dataset.id === '0' ? null : E.find(slot, x.dataset.id)); d.close(); log('swap', { slot: slot, conflicts: f });
-      if (f) show(); else { S.prev = null; toast('Changed. Everything still fits.'); }
+      if (f) show(); else toast('Changed. Everything still fits.');
       later();
     };
   }
@@ -283,7 +330,7 @@
   /* Worked out by the same engine when the page opens, so it always matches the builder. */
   $('#blist').innerHTML = [[180, 'study'], [200, 'gaming'], [350, 'gaming'], [500, 'gaming'], [800, 'gaming'], [1000, 'creative']].map(function (q) {
     var b = E.solve(q[0], q[1]).build; if (!b) return '';
-    return '<button class="brow" data-b="' + q[0] + '" data-u="' + q[1] + '"><span class="bb">' + money(q[0]) + '</span><span class="bu">' + E.USES[q[1]].label + '</span><span><b>' + esc(b.cpu.n) + '</b><br>' + (b.gpu ? esc(b.gpu.n) : 'Graphics built into the processor') + '</span><span>' + b.ram.gb + ' GB memory<br>' + (b.ssd.gb >= 1000 ? b.ssd.gb / 1000 + ' TB' : b.ssd.gb + ' GB') + ' storage</span><span class="bt">' + money(E.total(b)) + '</span></button>';
+    return '<button class="brow" data-b="' + q[0] + '" data-u="' + q[1] + '"><span class="bb">' + money(q[0]) + '</span><span class="bu">' + E.USES[q[1]].label + '</span><span><b>' + esc(P.line(b, q[1])) + '</b><small class="spec">' + esc(b.cpu.n) + ', ' + (b.gpu ? esc(b.gpu.n) : 'graphics built in') + '</small></span><span>' + b.ram.gb + ' GB memory<br>' + (b.ssd.gb >= 1000 ? b.ssd.gb / 1000 + ' TB' : b.ssd.gb + ' GB') + ' storage</span><span class="bt">' + money(E.total(b)) + '</span></button>';
   }).join('');
   $('#blist').onclick = function (e) { var x = e.target.closest('[data-b]'); if (!x) return; setForm(+x.dataset.b, x.dataset.u); solve(); window.scrollTo(0, 0); };
   $('#req2').onclick = function () {
@@ -294,5 +341,5 @@
   window.PP_UI = { put: put, show: show, render: render, save: save, setForm: setForm, money: money, size: size, day: day, log: log, summary: summary, esc: esc, toast: toast, openDialog: openDialog, copy: copy, whatsapp: whatsapp };
   var raw = ''; try { raw = decodeURIComponent(location.hash.slice(1)); } catch (e) { }
   var got = E.decode(raw);
-  if (got) { S.budget = got.budget; S.use = got.use; S.build = got.build; S.own = true; setForm(S.budget, S.use); render(); later(); } else { solve(); if (/^\d+\.[a-z]+\./.test(raw)) toast('A part in that link is no longer sold, so here is a fresh build.'); }
+  if (got) { S.budget = got.budget; S.use = got.use; S.build = got.build; var mine = E.solve(S.budget, S.use).build; S.own = !mine || E.encode(mine, 1, S.use) !== E.encode(S.build, 1, S.use); setForm(S.budget, S.use); render(); later(); } else { solve(); if (/^\d+\.[a-z]+\./.test(raw)) toast('A part in that link is no longer sold, so here is a fresh build.'); }
 })();

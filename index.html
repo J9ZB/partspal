@@ -14,7 +14,8 @@
    <h1>See the PC your money buys in Bahrain</h1>
    <div class="money"><label for="budget">BHD</label><input id="budget" type="number" inputmode="numeric" min="1" step="1" value="500" required aria-describedby="hint"></div>
    <input id="slide" type="range" min="150" max="1500" step="10" value="500" aria-label="Budget slider, in BHD">
-   <p id="hint" class="hint">Drag it and watch the PC change. This is for the PC only, without a screen.</p>
+   <p id="hint" class="can" aria-live="polite"></p>
+   <div class="starts" id="starts" role="group" aria-label="Suggested budgets"></div>
    <fieldset><legend>What is it for?</legend><div class="uses" id="uses"></div></fieldset>
    <details class="more" id="more"><summary>Shops and extras</summary>
     <p id="shl">Buy from</p><div class="uses" id="shops" role="group" aria-labelledby="shl"></div>
@@ -70,5 +71,5 @@
 <script src="config.js"></script><script src="data.js"></script>
 <script>/* ?saved and ?test use the price list saved on 12 December, so a demo or a test never changes under you. A copy opened from a folder asks the website for newer prices. */
 if (/[?&](saved|test)\b/.test(location.search)) document.write('<script src="saved.js"><\/script>'); else if (location.protocol === 'file:' && navigator.onLine) { window.PP_OWN = PP_DATA; document.write('<script src="https://j9zb.github.io/partspal/data.js"><\/script>'); }</script>
-<script>/* Keep our own list if the website could not give a newer, complete one. */ if (window.PP_OWN && !(PP_DATA.shops && PP_DATA.updated >= PP_OWN.updated)) PP_DATA = PP_OWN;</script><script src="engine.js"></script><script src="draw.js"></script><script src="app.js"></script><script src="prices.js"></script><script src="usertest.js"></script>
+<script>/* Keep our own list if the website could not give a newer, complete one. */ if (window.PP_OWN && !(PP_DATA.shops && PP_DATA.updated >= PP_OWN.updated)) PP_DATA = PP_OWN;</script><script src="engine.js"></script><script src="draw.js"></script><script src="plain.js"></script><script src="app.js"></script><script src="prices.js"></script><script src="usertest.js"></script>
 </body></html>
