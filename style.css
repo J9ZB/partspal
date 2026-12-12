@@ -155,3 +155,21 @@ body:not(.specs) .spec,body.specs .plain{display:none!important}
 .plh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.sw{cursor:pointer;font-weight:600;display:flex;gap:9px;align-items:center;min-height:44px}.sw input{width:20px;height:20px;accent-color:var(--accent)}
 .buy h4{font:700 20px var(--label);margin:26px 0 6px}.buy ul{margin:6px 0 0;padding-left:20px;color:var(--mute)}.buy li{margin:4px 0}.brow small{display:block;color:var(--mute);font-size:14px;margin-top:3px}
 @media(max-width:520px){.does li{grid-template-columns:minmax(0,1fr) 84px;gap:4px 12px}.does i{grid-row:1;grid-column:2;width:108px;transform:scaleX(.77);transform-origin:left}.does li b{grid-column:2;font-size:15px}.does li span{grid-row:1/3}.tg{grid-template-columns:1fr 1fr}.tg button{padding:12px}}
+
+/* Sections and tabs */
+.mainbar{display:flex;align-items:center;gap:12px 28px;max-width:1344px;margin:0 auto;padding:12px 32px;min-height:68px}.mainbar nav{display:flex;gap:4px;margin-left:auto}
+.mainbar nav a{color:var(--ink);font-weight:600;font-size:16px;text-decoration:none;padding:9px 14px;border-radius:8px;white-space:nowrap}.mainbar nav a:not([aria-current]):hover{background:var(--tint)}.mainbar nav [aria-current]{background:var(--accent);color:#fff}
+body:not([data-view=build]) .bench,.budgets,.prices,.mistakes,.kept,.help{display:none}
+[data-view=budgets] .budgets,[data-view=prices] .prices,[data-view=mistakes] .mistakes,[data-view=kept] .kept,[data-view=help] .help{display:block;min-height:calc(100vh - 68px);padding:52px 0 72px}
+.lead{margin:10px 0 26px!important}section>.wrap>h2{font-size:clamp(32px,3.6vw,48px);max-width:none}
+.controls,.out{grid-area:1/1}.bench{grid-template-rows:1fr}.foam{grid-area:1/2}.controls{padding-top:30px}.out{padding-top:30px;padding-bottom:40px}.bench[data-step=ask] .out,.bench[data-step=pc] .controls{display:none}
+.bench{min-height:calc(100vh - 68px)}.stage,.task[hidden]~.bench .stage{height:calc(100vh - 68px)}
+.rh{display:flex;justify-content:space-between;align-items:start;gap:16px}.rh .btn{flex:none}.sum p{margin-bottom:14px}
+.tabs{display:flex;gap:4px;border-bottom:3px solid var(--line);margin:0 0 24px;overflow-x:auto}.tabs button{border:0;background:none;font:700 19px var(--label);padding:11px 14px;min-height:48px;cursor:pointer;color:var(--mute);white-space:nowrap;border-bottom:5px solid transparent}
+.tabs button:hover{color:var(--ink)}.tabs [aria-selected=true]{color:var(--big);border-color:var(--big)}.tabs .no{color:var(--badtext)}.tabs .no[aria-selected=true]{border-color:var(--bad)}.tabs :focus-visible{outline-offset:-3px}
+.row.end{margin-top:26px}.buy,.side{margin-top:0}.buy h4:first-child{margin-top:0}.tune{margin-bottom:0}
+@media(max-width:900px){.mainbar{flex-wrap:wrap;padding:12px 20px;gap:8px}.mainbar .theme{margin-left:auto}.mainbar nav{order:3;flex:1 1 100%;margin:0 -20px;padding:0 20px;overflow-x:auto;gap:2px}.mainbar nav a{padding:9px 11px;font-size:15px}
+ .stage,.task[hidden]~.bench .stage{height:auto}.controls,.out{padding-top:20px}.bench{min-height:0}.bench[data-step=pc]:not(.clash):not([data-tab=fit]) .foam{display:none}[data-view=build] .bench[data-step=pc].clash,[data-view=build] .bench[data-step=pc][data-tab=fit]{display:flex;flex-direction:column}
+ [data-view=budgets] .budgets,[data-view=prices] .prices,[data-view=mistakes] .mistakes,[data-view=kept] .kept,[data-view=help] .help{padding:34px 0 52px}}
+@media(max-width:520px){.tabs button{padding:10px 9px;font-size:17px}.rh .btn{padding:9px 12px;min-height:44px}.sum h2{font-size:38px}.mainbar nav a{padding:9px 10px;font-size:15px}}
+.ask h1,#ask h1{font-size:clamp(32px,3vw,42px);max-width:20ch}.money{margin-top:12px}.money input{font-size:clamp(76px,7vw,100px)}#slide{margin-top:14px}.starts{margin-bottom:18px}fieldset{margin-bottom:14px}.more{margin-bottom:14px}.shops3{grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:18px}

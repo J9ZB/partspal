@@ -32,7 +32,7 @@
     var x = e.target.closest('[data-use]'); if (!x) return;
     if (!PP_STATE.build) { U.toast('Set a budget that buys a PC first'); return; }
     var p = E.find(slot, x.dataset.use); if (!p) { U.toast('That shop is turned off under "Shops and extras"'); return; }
-    var f = U.put(slot, p); U.show(); U.toast(f ? 'It does not fit yet. See why below.' : 'Added. Everything fits.');
+    var f = U.put(slot, p); U.show(f ? 'fit' : 'parts'); U.toast(f ? 'It does not fit yet. See why below.' : 'Added. Everything fits.');
   };
   draw();
 
@@ -40,7 +40,7 @@
   function read() { try { return JSON.parse(localStorage.getItem(KEY) || '[]').filter(function (c) { return E.decode(c); }); } catch (e) { return []; } }
   function write(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); return true; } catch (e) { return false; } }
   function kept() {
-    var a = read(); $('#kept').hidden = !a.length; if (!a.length) return;
+    var a = read(); $('#navKept').hidden = !a.length; if (!a.length) { $('#ktable').innerHTML = ''; return; }
     var B = a.map(E.decode);
     $('#ktable').innerHTML = '<thead><tr><th></th>' + B.map(function (x) { return '<th>' + E.USES[x.use].label + ', ' + U.money(E.total(x.build)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       E.SLOTS.map(function (s) { return '<tr><th>' + E.NAMES[s] + '</th>' + B.map(function (x) { var p = x.build[s]; return '<td>' + (p ? U.esc(p.n) + '<span>' + U.money(p.bhd) + '</span>' : 'Built in') + '</td>'; }).join('') + '</tr>'; }).join('') +
@@ -48,14 +48,14 @@
   }
   $('#ktable').onclick = function (e) {
     var o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]'), a = read(), S = PP_STATE;
-    if (d) { a.splice(+d.dataset.del, 1); write(a); kept(); }
-    if (o) { var x = E.decode(a[+o.dataset.open]); S.budget = x.budget; S.use = x.use; S.build = x.build; S.prev = S.changed = S.live = null; U.setForm(x.budget, x.use); U.render(); U.save(); window.scrollTo(0, 0); }
+    if (d) { a.splice(+d.dataset.del, 1); write(a); kept(); if (!a.length) U.go('build'); }
+    if (o) { var x = E.decode(a[+o.dataset.open]); S.budget = x.budget; S.use = x.use; S.build = x.build; S.prev = S.changed = S.live = null; U.setForm(x.budget, x.use); U.render(); U.show('overview'); }
   };
   document.addEventListener('pp-keep', function () {
     var S = PP_STATE, c = E.encode(S.build, S.budget, S.use), a = read();
     if (a.indexOf(c) > -1) { U.toast('Already saved'); return; }
-    if (a.length >= 4) { U.toast('You can keep four builds. Remove one first.'); $('#kept').scrollIntoView(); return; }
-    a.push(c); U.toast(write(a) ? 'Saved. Find it under "Your saved builds".' : 'This browser blocked saving'); U.log('keep'); kept();
+    if (a.length >= 4) { U.toast('You can keep four builds. Remove one first.'); U.go('kept'); return; }
+    a.push(c); U.toast(write(a) ? 'Saved. Find it under "Saved" in the menu.' : 'This browser blocked saving'); U.log('keep'); kept();
   });
   kept();
 })();
