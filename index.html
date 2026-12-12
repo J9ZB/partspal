@@ -2,14 +2,14 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PartsPal: a PC where every part fits</title>
 <meta name="description" content="Set your budget in BHD and see the PC it buys, from parts listed in Bahrain, with every part checked so it fits.">
-<meta name="theme-color" content="#f3b4c1">
-<link rel="stylesheet" href="style.css"></head><body>
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="style.css"><script src="theme.js"></script></head><body>
 <div id="task" class="task" hidden><div class="wrap"><p id="taskText"></p><button class="btn" id="taskDone">I'm done</button><button class="link" id="taskSkip">I can't do it</button></div></div>
 
 <div class="bench">
  <div class="controls">
   <header class="bar"><a class="brand" href="index.html"><i aria-hidden="true"></i>PartsPal</a>
-   <nav aria-label="Page"><a href="#mistakes">Mistakes</a><a href="#budgets">Budgets</a><a href="#help">Help</a></nav></header>
+   <nav aria-label="Page"><a href="#mistakes">Mistakes</a><a href="#budgets">Budgets</a><a href="#help">Help</a><button class="theme" id="theme" type="button">Dark mode</button></nav></header>
   <form id="ask" novalidate>
    <h1>See the PC your money buys in Bahrain</h1>
    <div class="money"><label for="budget">BHD</label><input id="budget" type="number" inputmode="numeric" min="1" step="1" value="800" required aria-describedby="hint"></div>
