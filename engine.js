@@ -46,13 +46,10 @@
         ? (c ? 'The case has room for a ' + b.cooler.rad + ' mm radiator.' : 'This case has no confirmed space for a ' + b.cooler.rad + ' mm radiator.')
         : (c ? b.cooler.h + ' mm tall, ' + b.case.coolMax + ' mm of space.' : 'The cooler is ' + b.cooler.h + ' mm tall and the case has ' + b.case.coolMax + ' mm.'), ['cooler', 'case']);
     }
-    if (b.cooler && b.cpu && b.cooler.socks) {
-      var cs = b.cooler.socks.indexOf(b.cpu.sock) > -1;
-      add('mount', cs, 'Cooler mounts on this socket', cs ? 'The maker lists ' + b.cpu.sock + ' for this cooler.' : 'The maker does not confirm ' + b.cpu.sock + ' for this cooler. It lists ' + b.cooler.socks.join(' and ') + '.', ['cooler', 'cpu']);
-    }
     if (b.cpu) {
-      var t = !!b.cooler && b.cooler.max >= b.cpu.w;
+      var mount = !b.cooler || !b.cooler.socks || b.cooler.socks.indexOf(b.cpu.sock) > -1, t = !!b.cooler && mount && b.cooler.max >= b.cpu.w;
       add('cooling', t, 'Cooler can handle the processor', !b.cooler ? 'The processor needs a cooler.'
+        : !mount ? 'The maker does not confirm the ' + b.cpu.sock + ' socket for this cooler. It lists ' + b.cooler.socks.join(' and ') + '.'
         : t ? 'Processor peaks at ' + b.cpu.w + ' W. We trust this cooler up to ' + b.cooler.max + ' W.'
           : 'Processor peaks at ' + b.cpu.w + ' W. We only trust this cooler up to ' + b.cooler.max + ' W.', ['cpu', 'cooler']);
       var v = !!b.gpu || b.cpu.igpu;
