@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PartsPal user test results</title><link rel="stylesheet" href="style.css"></head><body>
+<header class="top" style="padding-bottom:24px"><div class="wrap"><div class="bar" style="margin-bottom:18px"><a class="brand" href="index.html"><i></i>PartsPal</a></div><h1 style="font-size:36px">User test results</h1><p style="margin-bottom:0">Tests finished on this device, plus any codes you paste from testers' phones.</p></div></header>
+<main class="wrap"><div class="row" style="margin-bottom:20px"><a class="btn" style="text-decoration:none" href="index.html?test">Start a new test</a><button class="btn ghost" id="csv">Download CSV for Excel</button></div>
+<label class="lab" for="paste">Paste a tester's code</label><textarea id="paste" style="min-height:74px"></textarea><div class="row" style="margin:10px 0 30px"><button class="btn ghost" id="add">Add this result</button><span id="msg" role="status"></span></div>
+<div id="sum"></div><div class="scroll" id="tab"></div></main>
+<script>
+(function () {
+  var KEY = 'partspal_tests', $ = function (s) { return document.querySelector(s); };
+  function get() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function task(t, k) { return (t.tasks || []).filter(function (x) { return x.key === k; })[0] || {}; }
+  function cells(t) {
+    var o = [t.id, String(t.when).slice(0, 10), t.experience];
+    ['build', 'conflict', 'next'].forEach(function (k) { var x = task(t, k); o.push(x.done ? 'Yes' : 'No', x.seconds); });
+    return o.concat([t.requested ? 'Yes' : 'No', t.ease, t.hard, t.now, t.trust, t.again]);
+  }
+  var H = ['Tester', 'Date', 'Built before?', 'Task 1 done', 'Task 1 seconds', 'Task 2 done', 'Task 2 seconds', 'Task 3 done', 'Task 3 seconds', 'Requested build check', 'Ease (1-7)', 'Most confusing', 'How they choose today', 'Needs before buying', 'Would use or not, because'];
+  function draw() {
+    var a = get(), n = a.length;
+    if (!n) { $('#sum').innerHTML = '<h2 style="font-size:26px">No tests yet</h2><p>Start a test and hand the device to a tester. Their result will appear here.</p>'; $('#tab').innerHTML = ''; return; }
+    var b = a.filter(function (t) { return task(t, 'build').done; }).length, c = a.filter(function (t) { return task(t, 'conflict').done; }).length, r = a.filter(function (t) { return t.requested; }).length, e = a.reduce(function (s, t) { return s + (+t.ease || 0); }, 0) / n;
+    $('#sum').innerHTML = '<h2 style="font-size:26px">' + n + (n === 1 ? ' test' : ' tests') + '</h2><p>' + b + ' of ' + n + ' got a build. ' + c + ' of ' + n + ' fixed the part that did not fit. ' + r + ' of ' + n + ' asked for a build check. Average ease: ' + e.toFixed(1) + ' out of 7.' + (n < 5 ? ' You need at least 5 testers.' : '') + '</p>';
+    $('#tab').innerHTML = '<table><thead><tr>' + H.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + a.map(function (t) { return '<tr>' + cells(t).map(function (x) { return '<td>' + esc(x) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+  }
+  $('#add').onclick = function () {
+    var m = $('#paste').value.replace(/\s/g, '').match(/PPTEST:([A-Za-z0-9+\/=]+)/);
+    try {
+      var t = JSON.parse(decodeURIComponent(escape(atob(m[1])))); if (!t.id || !Array.isArray(t.tasks)) throw 0;
+      var a = get(); if (a.some(function (x) { return x.id === t.id; })) { $('#msg').textContent = 'That test is already in the list.'; return; }
+      a.push(t); localStorage.setItem(KEY, JSON.stringify(a)); $('#paste').value = ''; $('#msg').textContent = 'Added ' + t.id + '.'; draw();
+    } catch (e) { $('#msg').textContent = 'That code is incomplete. Ask the tester to copy all of it again.'; }
+  };
+  $('#csv').onclick = function () {
+    if (!get().length) { $('#msg').textContent = 'There are no tests to download yet.'; return; }
+    function q(x) { x = String(x == null ? '' : x); if (/^[=+\-@]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; }
+    var l = document.createElement('a');
+    l.href = URL.createObjectURL(new Blob(['﻿' + [H].concat(get().map(cells)).map(function (r) { return r.map(q).join(','); }).join('\r\n')], { type: 'text/csv' }));
+    l.download = 'partspal_user_tests.csv'; l.click();
+  };
+  draw();
+})();
+</script></body></html>

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PartsPal: a PC where every part fits</title>
+<meta name="description" content="Tell PartsPal your budget in BHD and get a full PC build from parts listed in Bahrain, checked so everything fits.">
+<link rel="stylesheet" href="style.css"></head><body>
+<div id="task" class="task" hidden><div class="wrap"><p id="taskText"></p><button class="btn" id="taskDone">I'm done</button><button class="link" id="taskSkip">I can't do it</button></div></div>
+<header class="top"><div class="wrap">
+ <div class="bar"><a class="brand" href="index.html"><i></i>PartsPal</a><small>Made in Bahrain, priced in BHD</small></div>
+ <h1>Get a PC where every part fits</h1>
+ <p>Tell us what you can spend. We pick parts listed in Bahrain and check that they work together before you pay for anything.</p>
+ <form class="ask" id="ask" novalidate>
+  <div><label for="budget">Your budget</label><div class="money"><span>BHD</span><input id="budget" type="number" inputmode="numeric" min="1" step="1" value="600" required></div></div>
+  <fieldset><legend>Mostly for</legend><div class="uses" id="uses"></div></fieldset>
+  <button class="btn" type="submit">Build my PC</button>
+ </form></div></header>
+<main class="wrap" id="out"></main>
+<footer><div class="wrap"><p id="src"></p><p>PartsPal is a Bahrain Polytechnic student project. It picks parts using fixed rules and a search, not an AI model, so every suggestion can be explained.</p></div></footer>
+<dialog id="dlg" aria-labelledby="dlgT"></dialog>
+<script src="config.js"></script><script src="data.js"></script><script src="engine.js"></script><script src="app.js"></script><script src="usertest.js"></script>
+</body></html>
