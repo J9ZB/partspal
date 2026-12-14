@@ -139,8 +139,8 @@
       var p = b[s];
       return '<div class="part' + (badSlots[s] ? ' bad' : '') + '"><div class="ico">' + PP_DRAW.icon(s) + '</div><div><div class="slot">' + E.NAMES[s] + '</div><b>' +
         (p ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(E.link(p.offers[0])) + '">' + esc(p.n) + '</a>' : 'None') + '</b><p>' + esc(badSlots[s] ? E.why(b, s, S.use) : P.part(b, s, S.use)) + '</p>' + (p && !badSlots[s] ? '<p class="spec">' + esc(P.spec(b, s)) + '</p>' : '') + (p ? offers(p) : '') + '</div><div><div class="price">' + (p ? money(p.bhd) : '') +
-        '</div><div class="act"><button class="link" data-slot="' + s + '" aria-label="Change ' + E.NAMES[s].toLowerCase() + '">Change</button></div></div></div>';
-    }).join('') + '</section><div class="row end"><button class="btn" data-go="buy">How to buy it</button></div></div><div data-p="fit" role="tabpanel"><section class="side"><h3>' +
+        '</div><div class="act"><button class="btn ghost ch" data-slot="' + s + '" aria-label="Change ' + E.NAMES[s].toLowerCase() + '">Change</button></div></div></div>';
+    }).join('') + '</section><div class="row end"><button class="btn" data-go="buy">How to buy it</button>' + (bad.length ? '' : '<button class="link" id="reqp">Ask a person to check it</button>') + '</div></div><div data-p="fit" role="tabpanel"><section class="side"><h3>' +
       (bad.length ? (all.length - bad.length) + ' of ' + all.length + ' checks passed' : 'All ' + all.length + ' checks passed') + '</h3><ul class="checks">' +
       all.slice().sort(function (x, y) { return x.ok - y.ok; }).map(function (x) { return '<li class="' + (x.ok ? '' : 'no') + '">' + (x.ok ? TICK : CROSS) + '<div><b>' + x.title + '</b><span' + (x.ok ? ' class="spec"' : '') + '>' + esc(x.text) + '</span></div></li>'; }).join('') +
       '</ul></section></div><div data-p="buy" role="tabpanel">' + buy(b) + '<section class="next"><div><h3>Want a person to check it before you buy?</h3><p>One of us goes over the parts and checks the prices and stock. It will cost ' + money(C.checkPrice) + ', but it\'s free while we\'re testing.</p></div><div class="row"><button class="btn" id="req"' + (bad.length ? ' disabled' : '') + '>Request a build check</button></div></section></div>';
@@ -165,7 +165,7 @@
     $('#specs').onchange = function () { showSpecs(this.checked); };
     document.querySelectorAll('#out [data-list]').forEach(function (x) { x.onclick = function () { copy(shopList(x.dataset.list)); log('shoplist'); }; });
     clearTimeout(tuning); if (!bad.length) tuning = setTimeout(tune, 220);
-    $('#req').onclick = request;
+    $('#req').onclick = request; if ($('#reqp')) $('#reqp').onclick = request;
     if ($('#copy')) $('#copy').onclick = function () { copy(summary()); log('copy'); };
   }
 

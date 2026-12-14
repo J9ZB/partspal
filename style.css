@@ -173,3 +173,6 @@ body:not([data-view=build]) .bench,.budgets,.prices,.mistakes,.kept,.help{displa
  [data-view=budgets] .budgets,[data-view=prices] .prices,[data-view=mistakes] .mistakes,[data-view=kept] .kept,[data-view=help] .help{padding:34px 0 52px}}
 @media(max-width:520px){.tabs button{padding:10px 9px;font-size:17px}.rh .btn{padding:9px 12px;min-height:44px}.sum h2{font-size:38px}.mainbar nav a{padding:9px 10px;font-size:15px}}
 .ask h1,#ask h1{font-size:clamp(32px,3vw,42px);max-width:20ch}.money{margin-top:12px}.money input{font-size:clamp(76px,7vw,100px)}#slide{margin-top:14px}.starts{margin-bottom:18px}fieldset{margin-bottom:14px}.more{margin-bottom:14px}.shops3{grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:18px}
+
+.part .act .ch{min-height:40px;padding:6px 14px;margin-top:6px;font-size:15px}
+@media(max-width:900px){#ask .btn.big{position:sticky;bottom:12px;z-index:4;width:100%}}

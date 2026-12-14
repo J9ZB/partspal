@@ -8,7 +8,7 @@
   var T = { v: 1, id: 'T' + Date.now().toString(36).slice(-6).toUpperCase(), when: new Date().toISOString(), tasks: [], requested: false };
   var i = -1, t0 = 0, sawConflict = false, locked = true;
   var TASKS = [
-    { key: 'build', text: 'Task 1. You have BHD 600 and you want a gaming PC. Get a complete list of parts.', ok: function () { var s = PP_STATE; return !!s.build && s.use === 'gaming' && s.budget === 600; } },
+    { key: 'build', text: 'Task 1. You have BHD 600 and you want a gaming PC. Get a complete list of parts.', ok: function () { var s = PP_STATE; return s.step === 'pc' && !!s.build && s.use === 'gaming' && s.budget === 600; } },
     { key: 'conflict', text: 'Task 2. Change the case to the DarkFlash A290. Sort out any problem that appears, until everything fits.', ok: function () { var s = PP_STATE; return sawConflict && !!s.build && !E.fails(s.build).length; } },
     { key: 'next', text: 'Task 3. Imagine you plan to buy this PC next week. Do whatever you would do next on this page.', ok: function () { return true; } }
   ];
