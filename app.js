@@ -26,7 +26,7 @@
   var names = SHOPS.map(function (k) { return D.shops[k].name; }), list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
   $('#live').innerHTML = SAVED ? '<i class="off"></i>Saved prices from ' + day(D.updated) + '. <a href="index.html">See today\'s prices</a>'
     : '<i' + (Date.now() - new Date(D.updated) > 36 * 36e5 ? ' class="off"' : '') + '></i>' + NPARTS + ' parts from ' + list + '. Prices read ' + ago(D.updated) + '.';
-  $('#src').innerHTML = 'We read the prices and stock on the shops\' own websites every few hours. ' + SHOPS.map(function (k) { return D.shops[k].name + ' was last read ' + ago(D.shops[k].at) + '.'; }).join(' ') +
+  $('#src').innerHTML = 'We read the prices and stock on the shops\' own websites about twice a day. ' + SHOPS.map(function (k) { return D.shops[k].name + ' was last read ' + ago(D.shops[k].at) + '.'; }).join(' ') +
     ' When a PC comes up, we check its Computia and Gamers Point prices again at that moment. The other shops don\'t allow that, so confirm their prices before you pay.';
 
   $('#shops').innerHTML = SHOPS.map(function (k) { return '<label><input type="checkbox" name="shop" value="' + k + '" checked><span>' + D.shops[k].name + '</span></label>'; }).join('');
