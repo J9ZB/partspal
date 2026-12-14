@@ -2,6 +2,8 @@
    Nothing leaves the device unless the tester chooses to share the result. */
 (function () {
   if (!/[?&]test\b/.test(location.search)) return;
+  /* Every tester starts with an empty page, even if the last tester's PC is still in the address. */
+  if (PP_STATE.step === 'pc') { location.replace(location.pathname + location.search); return; }
   var $ = function (s) { return document.querySelector(s); }, U = PP_UI, E = PP, KEY = 'partspal_tests';
   var T = { v: 1, id: 'T' + Date.now().toString(36).slice(-6).toUpperCase(), when: new Date().toISOString(), tasks: [], requested: false };
   var i = -1, t0 = 0, sawConflict = false, locked = true;
