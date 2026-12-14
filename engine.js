@@ -1,4 +1,4 @@
-/* PartsPal engine: compatibility rules + build search. No network, no AI service. */
+/* PartsPal engine: compatibility rules + build search. No network needed. */
 (function (root) {
   var D = root.PP_DATA || require('./data.js');
   var SLOTS = ['cpu', 'board', 'ram', 'gpu', 'ssd', 'cooler', 'psu', 'case'];
